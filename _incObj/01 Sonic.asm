@@ -50,7 +50,7 @@ Sonic_Main:	; Routine 0
 ; Obj01_Control:
 
 Sonic_Control:	; Routine 2			
-tst.b	(v_instashield).w
+		tst.b	(v_instashield).w
 		beq.s	.no_instadec
 		subq.b	#1,(v_instashield).w
 .no_instadec:
