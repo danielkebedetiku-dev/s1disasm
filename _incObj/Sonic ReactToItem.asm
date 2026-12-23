@@ -14,7 +14,13 @@ ReactToItem:
 		nop						; useless nop (probably so an rts could easily be inserted here)
 		move.w	obX(a0),d2				; load Sonic's x-axis position
 		move.w	obY(a0),d3				; load Sonic's y-axis position
-		subq.w	#sonic_react_width,d2			; d2 = X-position of Sonic's left edge
+		subq.w	#sonic_react_width,d2	
+	tst.b	(v_instashield).w
+		beq.s	.no_instabox
+		subi.w	#12,d2
+		subi.w	#12,d3
+.no_instabox:
+; d2 = X-position of Sonic's left edge
 
 		moveq	#0,d5					; clear d5
 		move.b	obHeight(a0),d5				; load Sonic's height
@@ -251,7 +257,9 @@ React_Monitor:
 
 React_Enemy:
 		tst.b	(v_invinc).w				; is Sonic invincible?
-		bne.s	.checkBossHit				; if yes, branch
+		bne.s	.checkBossHit; if yes, branch 
+		tst.b	(v_instashield).w
+		bne.s	.checkBossHit	
 		cmpi.b	#id_Roll,obAnim(a0)			; is Sonic rolling/jumping?
 		bne.w	React_ChkHurt				; if not, damage Sonic
 
