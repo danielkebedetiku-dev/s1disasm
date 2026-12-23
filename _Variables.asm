@@ -158,11 +158,12 @@ f_water:		ds.b	1				; flag set for water
 v_wtr_routine:		ds.b	1				; water event - routine counter
 f_wtr_state:		ds.b	1				; water palette state when water is above/below the screen (00 = partly/all dry; 01 = all underwater)
 f_doupdatesinhblank:	ds.b	1				; defers performing various tasks to the Horizontal Interrupt (HBlank)
-v_pal_buffer:		ds.b	$30				; palette data buffer (used for palette cycling)
-v_spindash:		ds.b 1
-v_spindash_cnt:		ds.w 1
-v_instashield:		ds.b 1
-v_doublejump:		ds.b 1
+v_pal_buffer:		ds.b $30
+v_spindash:		equ ramaddr($FFFFF73C)			; palette data buffer (used for palette spindash:		equ ramaddr($FFFFF73C)
+v_spindash_cnt:		equ ramaddr($FFFFF73E)
+v_instashield:		equ ramaddr($FFFFF740)
+v_doublejump:		equ ramaddr($FFFFF741)
+
 v_misc_variables_end:
 plc_slot_size:		equ	4+2				; size of a single PLC slot: 6 bytes = 4 bytes (data address) + 2 bytes (VRAM target address)
 v_plc_buffer:		ds.b	plc_slot_size*16		; pattern load cues buffer (maximum $10 PLCs)
