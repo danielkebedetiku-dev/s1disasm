@@ -48,7 +48,13 @@ Sonic_Main:	; Routine 0
 ; ---------------------------------------------------------------------------
 
 ; Obj01_Control:
-Sonic_Control:	; Routine 2
+
+Sonic_Control:	; Routine 2			
+tst.b	(v_instashield).w
+		beq.s	.no_instadec
+		subq.b	#1,(v_instashield).w
+.no_instadec:
+
 		tst.w	(f_debugmode).w				; is debug cheat enabled?
 		beq.s	.nodebug				; if not, branch
 		btst	#bitB,(v_jpadpress1).w			; is button B pressed?
@@ -315,7 +321,8 @@ Sonic_Water:
 
 ; Obj01_MdNormal:
 Sonic_MdNormal:	; While Sonic is on the ground and not rolling
-		bsr.w	Sonic_Jump				; check if we need to jump
+	bsr.w	Sonic_SpinDash
+	bsr.w	Sonic_Jump				; check if we need to jump
 		bsr.w	Sonic_SlopeResistWalk			; handle resistance from running up slopes
 		bsr.w	Sonic_Move				; handle Sonic's left/right movement
 		bsr.w	Sonic_Roll				; check if we need to roll
@@ -1199,8 +1206,65 @@ Sonic_ChkRoll:
 .ismoving:
 		rts						; return
 ; End of function Sonic_Roll
+Sonic_SpinDash:
+		tst.b	(v_spindash).w
+		bne.s	Sonic_UpdateSpinDash
+		cmpi.b	#id_Duck,obAnim(a0)
+		bne.s	.rts
+		move.b	(v_jpadpress2).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.rts
+		move.b	#id_Roll,obAnim(a0)
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+		addq.l	#4,sp
+		move.b	#1,(v_spindash).w
+		clr.w	(v_spindash_cnt).w
+.rts:
+		rts
 
+Sonic_UpdateSpinDash:
+		move.b	(v_jpadhold2).w,d0
+		btst	#bitDn,d0
+		bne.s	.charge
+		move.b	#$E,obHeight(a0)
+		move.b	#7,obWidth(a0)
+		move.b	#id_Roll,obAnim(a0)
+		addq.w	#5,obY(a0)
+		clr.b	(v_spindash).w
+		move.w	#$800,d0
+		move.w	(v_spindash_cnt).w,d1
+		lsr.w	#1,d1
+		add.w	d1,d0
+		btst	#0,obStatus(a0)
+		beq.s	.go_right
+		neg.w	d0
+.go_right:
+		move.w	d0,obInertia(a0)
+		bset	#2,obStatus(a0)
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+		rts
 
+.charge:
+		move.w	(v_spindash_cnt).w,d0
+		beq.s	.check_rev
+		lsr.w	#5,d0
+		sub.w	d0,(v_spindash_cnt).w
+.check_rev:
+		move.b	(v_jpadpress2).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.end_charge
+		addi.w	#$200,(v_spindash_cnt).w
+		cmpi.w	#$800,(v_spindash_cnt).w
+		blo.s	.play_rev
+		move.w	#$800,(v_spindash_cnt).w
+.play_rev:
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+.end_charge:
+		addq.l	#4,sp
+		rts
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Subroutine allowing Sonic to jump
@@ -1270,11 +1334,23 @@ Sonic_Jump:
 
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; Subroutine controlling Sonic's jump height/duration
-; ---------------------------------------------------------------------------
-
+; Subroutine controlling Sonic's jump height
 Sonic_JumpHeight:
-		tst.b	jumping(a0)				; is Sonic airborne specifically from a jump?
+		move.b	(v_jpadpress2).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.no_insta
+		tst.b	(v_doublejump).w
+		bne.s	.no_insta
+		tst.b	(v_invinc).w
+		bne.s	.no_insta
+		tst.b	(v_shield).w
+		bne.s	.no_insta
+		move.b	#1,(v_doublejump).w
+		move.b	#7,(v_instashield).w
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+.no_insta:
+		tst.b	jumping(a0)
 		beq.s	.capyvel				; if not, just cap Y speed normally
 		move.w	#-$400,d1				; set max jump height
 		btst	#status_underwater_bit,obStatus(a0)	; is Sonic underwater?
@@ -1814,6 +1890,8 @@ Sonic_FloorRight:
 ; ---------------------------------------------------------------------------
 
 Sonic_ResetOnFloor:
+clr.b	(v_doublejump).w
+		clr.b	(v_instashield).w
 		btst	#status_rolljumping_bit,obStatus(a0)	; is Sonic roll-jumping?
 		beq.s	.notrolljump				; if not, skip
 		nop						; unknown removed code
