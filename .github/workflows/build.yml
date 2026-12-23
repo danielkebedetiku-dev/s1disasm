@@ -1,0 +1,29 @@
+name: Build Sonic 1 ROM
+
+on:
+  push:
+    branches: [ AS ]
+  pull_request:
+    branches: [ AS ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Make build tools executable
+        run: chmod +x build_tools/Linux-x86_64/*
+
+      - name: Assemble Sonic 1 ROM
+        run: |
+          ./build_tools/Linux-x86_64/asl -q -xx -c -A -L sonic.asm
+          ./build_tools/Linux-x86_64/p2bin sonic.p s1built.bin
+
+      - name: Upload ROM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic1-hybrid-rom
+          path: s1built.bin
