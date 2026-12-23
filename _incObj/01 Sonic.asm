@@ -1890,10 +1890,10 @@ Sonic_FloorRight:
 ; ---------------------------------------------------------------------------
 
 Sonic_ResetOnFloor:
-clr.b	(v_doublejump).w
-clr.b	(v_instashield).w
-btst.b	#status_rolljumping_bit,obStatus(a0)	; is Sonic roll-jumping?
-beq.s	.notrolljump				; if not, skip
+		clr.b	(v_doublejump).w
+		clr.b	(v_instashield).w
+		btst.b	#status_rolljumping_bit,obStatus(a0)
+		beq.s	.notrolljump	
 		nop						; unknown removed code
 		nop						; (some extra feature of the roll-jump lock?)
 		nop						; (we will never know...)
